@@ -100,3 +100,23 @@ export function channelForRegistry(registry) {
 export function channelForEnv(name) {
   return CHANNELS.find((c) => name === `${c.envPrefix}_ID` || name === `${c.envPrefix}_KEY`) ?? null;
 }
+
+/**
+ * 按"key_panel 实际注入了哪套 KEY 变量"选择渠道。
+ * 旧命名 DSH_NPM_MORUTEAVEN_* 与 新命名 DSH_NPM_NPMJS_ORG_MORUTEAVEN_* 都指向 npmjs.org 渠道。
+ * 返回 { channel, envPrefix }，其中 envPrefix 是实际命中（可能仍是旧名）的变量前缀；
+ * 都未注入则返回 null。
+ */
+export function injectedChannel() {
+  const npmjsAliases = ['DSH_NPM_MORUTEAVEN_KEY', 'DSH_NPM_NPMJS_ORG_MORUTEAVEN_KEY'];
+  for (const alias of npmjsAliases) {
+    if (!!process.env[alias]) {
+      const prefix = alias.replace(/_KEY$/, '');
+      return { channel: CHANNELS.find((c) => c.id === 'NPMJS_ORG_MORUTEAVEN') ?? null, envPrefix: prefix };
+    }
+  }
+  if (!!process.env['DSH_NPM_ALIYUN_PACKAGES_KEY']) {
+    return { channel: CHANNELS.find((c) => c.id === 'ALIYUN_PACKAGES') ?? null, envPrefix: 'DSH_NPM_ALIYUN_PACKAGES' };
+  }
+  return null;
+}

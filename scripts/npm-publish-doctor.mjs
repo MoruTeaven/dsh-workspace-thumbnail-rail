@@ -25,10 +25,12 @@
  */
 
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import https from 'node:https';
+import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { CHANNELS, channelForRegistry } from './npm-channels.mjs';
+import { CHANNELS, channelForRegistry, injectedChannel } from './npm-channels.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -50,6 +52,61 @@ function usage() {
     '  --channel <id>    直接指定渠道：' + CHANNELS.map((c) => c.id).join(' | '),
     '  -h, --help        显示本帮助',
   ].join('\n');
+}
+
+/**
+ * 复用 npm 自身的网络链路（代理、凭证解析、.npmrc）做 whoami 探测。
+ * 为避免本机 ~/.npmrc 里 @scope 映射（如 @moruteaven -> 阿里云）干扰，这里把
+ * 待验证的 token 写入一个临时 userconfig，只声明目标 registry 的 _authToken，
+ * 通过 --userconfig 指过去，确保 npm 用的是这套凭证。返回 { status, username?, error? }。
+ */
+function probeViaNpmWhoami(registry, token) {
+  return new Promise((resolve) => {
+    let tmp = null;
+    const cleanup = () => {
+      if (tmp) {
+        try {
+          fs.unlinkSync(tmp);
+        } catch {
+          /* ignore */
+        }
+      }
+    };
+    const args = ['whoami', `--registry=${registry}`];
+    const env = { ...process.env };
+    if (token) {
+      try {
+        tmp = path.join(os.tmpdir(), `npm-doctor-${Date.now()}-${Math.floor(Math.random() * 1e9)}.npmrc`);
+        fs.writeFileSync(tmp, `//${new URL(registry).host}/:_authToken=${token}\n`);
+        args.push(`--userconfig=${tmp}`);
+        // 用临时 userconfig 隔绝本机 ~/.npmrc 的 @scope 映射干扰
+        env.npm_config_userconfig = tmp;
+      } catch (e) {
+        cleanup();
+        resolve({ status: null, error: `写临时 npmrc 失败: ${e.message}` });
+        return;
+      }
+    }
+    const child = spawn('npm', args, { env, timeout: 25000, windowsHide: true, shell: true });
+    let out = '';
+    let err = '';
+    child.stdout.on('data', (d) => (out += d));
+    child.stderr.on('data', (d) => (err += d));
+    child.on('error', (e) => {
+      cleanup();
+      resolve({ status: null, error: e.message });
+    });
+    child.on('close', (code) => {
+      cleanup();
+      const username = out.trim().split(/\r?\n/).pop() || '';
+      // Windows 下 npm.cmd 经 shell 退出时 code 可能为 null，只要拿到了用户名即视为成功
+      if ((code === 0 || code === null) && username)
+        resolve({ status: 200, username, parsed: { username } });
+      else if (/ENEEDAUTH|needs auth|401|403/i.test(err + out))
+        resolve({ status: 403, error: (err + out).trim() });
+      else resolve({ status: null, error: (err || out || `exit ${code}`).trim() });
+    });
+  });
 }
 
 function httpsGet(url, token) {
@@ -169,6 +226,21 @@ async function main() {
     channel = channelForRegistry(registry);
   }
 
+  // 回退：npmrc 的 scope 映射可能指向一个"未注入凭证"的渠道（例如本机公开发版时
+  // 只有 npmjs.org 的 DSH_NPM_MORUTEAVEN_* 已注入，而 @moruteaven 在 ~/.npmrc 里
+  // 被映射到阿里云雲效）。若推断出的渠道其 KEY 未注入，则改为信任 key_panel 实际
+  // 注入的变量，避免误报"拿不到凭证"。
+  let effectivePrefix = channel ? channel.envPrefix : null;
+  if (channel && !process.env[`${channel.envPrefix}_KEY`]) {
+    const injected = injectedChannel();
+    if (injected && injected.channel) {
+      registry = injected.channel.registry;
+      channel = injected.channel;
+      effectivePrefix = injected.envPrefix;
+      source = `key_panel 实际注入了 ${injected.envPrefix}_KEY`;
+    }
+  }
+
   console.log(`目标 registry: ${registry}`);
   console.log(`推断来源:      ${source}`);
   console.log('');
@@ -180,13 +252,13 @@ async function main() {
     return 1;
   }
 
-  console.log(`应该用这套凭证: ${channel.envPrefix}_ID / ${channel.envPrefix}_KEY`);
+  console.log(`应该用这套凭证: ${effectivePrefix}_ID / ${effectivePrefix}_KEY`);
   console.log(`  ${channel.label}`);
   console.log(`  ${channel.purpose}`);
   console.log('');
 
-  const idName = `${channel.envPrefix}_ID`;
-  const keyName = `${channel.envPrefix}_KEY`;
+  const idName = `${effectivePrefix}_ID`;
+  const keyName = `${effectivePrefix}_KEY`;
   const token = process.env[keyName];
   const id = process.env[idName];
 
@@ -200,7 +272,11 @@ async function main() {
     return 1;
   }
 
-  const res = await httpsGet(channel.probeUrl, token);
+  // whoami 类渠道复用 npm 自身的网络链路（代理 / 凭证 / .npmrc），比脚本直连更稳。
+  const res =
+    channel.probeKind === 'whoami'
+      ? await probeViaNpmWhoami(channel.registry, token)
+      : await httpsGet(channel.probeUrl, token);
   const v = verdict(channel, res);
   console.log(`  探测 -> ${v.detail}`);
   console.log('');
