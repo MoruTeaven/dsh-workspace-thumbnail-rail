@@ -4,6 +4,7 @@
 
 - 优化发布预检脚本：修正渠道识别与代理探测，现能正确识别 `DSH_NPM_MORUTEAVEN_*` 凭证并复用 npm 链路验证，不再误报阿里云渠道
 - 优化上架清单：补充各索引源的状态列与提交入口，区分已发布、待办与待定
+- 新增上架提交稿：整理打 topic 与 Open Plugin Market 提交的现成内容（store-submission.md）
 - 新增自建 DSH 市场索引 `docs/plugin-market-index.json`，已用官方解析器校验通过
 - 优化安装说明：补充「通过 DSH 发现页安装」章节，给出索引源 URL 与添加步骤
 

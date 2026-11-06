@@ -36,6 +36,8 @@ DSH（DeepSeek Harness）没有官方插件市场。所谓「商店」是第三�
 
 这一步让 dsh.so 与 dsh-plugin-catalog 等自动索引能发现并收录本插件。需要你在 GitHub 网页操作（机器人无认证 API 权限）。
 
+> 各项提交的现成内容见 [store-submission.md](https://github.com/MoruTeaven/dsh-workspace-thumbnail-rail/blob/master/docs/store-submission.md)。
+
 ---
 
 ## Open Plugin Market 提交模板（预填）
