@@ -19,9 +19,9 @@ DSH（DeepSeek Harness）没有官方插件市场。所谓「商店」是第三�
 | --- | --- | --- | --- | --- | --- |
 | ✅ 已发布 | **npmjs.org**（安装包来源） | 官方公开 registry | 直接发布 npm 包 | 已发布 `@moruteaven/dsh-workspace-thumbnail-rail@1.0.0` | https://www.npmjs.com/package/@moruteaven/dsh-workspace-thumbnail-rail |
 | ✅ 已建 | **本仓库自建索引源** | 仅本插件 | 用户添加索引 URL | `docs/plugin-market-index.json` 已建并校验通过 | https://raw.githubusercontent.com/MoruTeaven/dsh-workspace-thumbnail-rail/master/docs/plugin-market-index.json |
-| ⬜ 待办 | **Open Plugin Market**（dshopen.org） | 最大、最主流，数百插件 | 手动提交 Issue | 开 `plugin-add` Issue，填 npm 包名 + 一句话说明 | https://github.com/polang233/dsh-plugin-index/issues/new?template=plugin-add.yml |
-| ⬜ 待办 | **dsh.so / DSH Marketplace** | 25,509 个插件 | **自动从 GitHub `dsh-plugin` topic 抓取** | 给本仓库打 `dsh-plugin` topic 标签 | https://www.dsh.so/ |
-| ⬜ 待办 | **dsh-plugin-catalog**（awesome-dsh-plugin.com / dshmarket.com） | 通过 npm 包分发 `index.json` | 大概率自动 / topic 抓取 | 给本仓库打 `dsh-plugin` topic 标签 | https://github.com/dsh-market/dsh-market |
+| ✅ 已提交 | **Open Plugin Market**（dshopen.org） | 最大、最主流，数百插件 | 手动提交 Issue | 已开 `plugin-add` Issue [#1011](https://github.com/polang233/dsh-plugin-index/issues/1011)，待维护者审核 | https://github.com/polang233/dsh-plugin-index/issues/new?template=plugin-add.yml |
+| ✅ 已打 topic | **dsh.so / DSH Marketplace** | 25,509 个插件 | **自动从 GitHub `dsh-plugin` topic 抓取** | 本仓库已打 `dsh-plugin` topic，等待自动收录 | https://www.dsh.so/ |
+| ✅ 已打 topic | **dsh-plugin-catalog**（awesome-dsh-plugin.com / dshmarket.com） | 通过 npm 包分发 `index.json` | 大概率自动 / topic 抓取 | 本仓库已打 `dsh-plugin` topic，等待自动收录 | https://github.com/dsh-market/dsh-market |
 | ⬜ 待定 | **AllDSH**（alldsh.com） | 编辑维护，带验证级别与安全状态 | 编辑收录 | 联系维护者 / 等待收录 | https://alldsh.com/ |
 | ⬜ 待定 | **DSHSeek**（dshseek.com） | 29 个，人工审核 | 编辑审核 | 联系维护者 | https://dshseek.com/market/ |
 
@@ -31,10 +31,10 @@ DSH（DeepSeek Harness）没有官方插件市场。所谓「商店」是第三�
 
 ## 必做项（一次性，覆盖两大自动索引）
 
-**给本 GitHub 仓库打 `dsh-plugin` topic 标签**（在仓库页面右侧 Topics 处添加）：
+**给本 GitHub 仓库打 `dsh-plugin` topic 标签**：
 `dsh-plugin`、`deepseek-harness`、`dsh`、`plugin`
 
-这一步让 dsh.so 与 dsh-plugin-catalog 等自动索引能发现并收录本插件。需要你在 GitHub 网页操作（机器人无认证 API 权限）。
+✅ 已完成（4 个 topic 均已打上）。这一步让 dsh.so 与 dsh-plugin-catalog 等自动索引能发现并收录本插件。
 
 > 各项提交的现成内容见 [store-submission.md](https://github.com/MoruTeaven/dsh-workspace-thumbnail-rail/blob/master/docs/store-submission.md)。
 
