@@ -148,14 +148,35 @@ export function Rail({
   );
 
   /**
+   * The last Workspace that was positively resolved as the user's.
+   *
+   * The open conversation does not always land in a Workspace's `sessionIds`
+   * right away: a brand-new blank session, a forked one still being filed, and
+   * a session held by a panel instead of the main view all resolve to nothing.
+   * That gap used to be filled by the Host's `recentWorkspaceId`, which the
+   * client dropped (node_modules/@deepseek-ai/dsh-client-ui-workspace: it is no
+   * longer emitted anywhere). Without a fallback the selection goes undefined
+   * and the flat scope silently opens up to every conversation again — the
+   * other two grouping modes are untouched because they fold official sections
+   * rather than hiding rows.
+   */
+  const [knownWorkspaceId, setKnownWorkspaceId] = useState<string | undefined>();
+  useEffect(() => {
+    if (activeId !== undefined) setKnownWorkspaceId(activeId);
+  }, [activeId]);
+
+  /**
    * The Workspace the rail treats as SELECTED.
    *
    * An explicit pick in the rail wins; otherwise the Workspace holding the open
-   * conversation is the selection. This one value drives the tile highlight,
-   * the lit tree path, and the "In one list" filter, so all three always agree
-   * on which Workspace the user is looking at.
+   * conversation is the selection, falling back to the last known one while the
+   * open conversation is unfiled. This one value drives the tile highlight, the
+   * lit tree path, and the "In one list" filter, so all three always agree on
+   * which Workspace the user is looking at.
    */
-  const selectionId = groupBy === "flat" && showAllFlat ? undefined : (focusId ?? activeId);
+  const selectionId = groupBy === "flat" && showAllFlat
+    ? undefined
+    : (focusId ?? activeId ?? knownWorkspaceId);
 
   /** Publish the live build so a stale page is diagnosable from outside. */
   useEffect(() => {

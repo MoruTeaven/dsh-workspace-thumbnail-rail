@@ -3,12 +3,14 @@
  * THE WORKSPACE REGION (ui-sidebar's `regionArea`, which hosts
  * `sidebar.workspaces`), not the whole window.
  *
- * Resulting layout — the rail only spans the workspace list's vertical band:
+ * Resulting layout — the rail starts at the workspace list and stretches down
+ * to the end of the sidebar's usable height (just above the footer):
  *
  *   ┌ sidebar ──────────────────────────┐
  *   │ logo / new session / panel rows   │
  *   ├───────────────────────────────────┤
- *   │ [rail] [workspace + session list] │  ← rail lives here
+ *   │ [rail] [workspace + session list] │  ← rail top is the list top
+ *   │ [rail]                            │  ← rail fills the usable height
  *   ├───────────────────────────────────┤
  *   │ settings / footer                 │
  *   └───────────────────────────────────┘
@@ -30,6 +32,14 @@ const OVERLAY_SELECTOR = "[data-shell-overlay]";
 
 /** ui-sidebar's container for `sidebar.workspaces`; its class is hashed. */
 const REGION_SELECTOR = '[class*="regionArea"]';
+
+/**
+ * The sidebar's bounded, scrollable band that HOLDS `regionArea` in newer DSH
+ * versions. Its class is hashed too, and it is the element whose height is the
+ * sidebar's usable height (footer excluded). Older versions had no such wrapper
+ * and `regionArea` itself filled that band, so this is an optional anchor.
+ */
+const SCROLL_REGION_SELECTOR = '[class*="scrollRegion"]';
 
 /**
  * A live frame patch.
@@ -86,11 +96,23 @@ export function installRail(railElement: HTMLElement, railWidth: number): FrameP
     const frameRect = frame.getBoundingClientRect();
     const regionRect = region.getBoundingClientRect();
 
+    // Newer DSH sidebar versions put `regionArea` inside a bounded
+    // `scrollRegion` (flex:1, footer excluded). `regionArea` then only measures
+    // the list's *content* height, which shrinks the rail to that content — the
+    // reported bug. Anchor the rail's BOTTOM to the scroll region instead, so it
+    // fills the sidebar's usable height. Top/left stay on `regionArea`, and the
+    // old sidebar (no wrapper) keeps its exact previous geometry via fallback.
+    const scrollRegion = region.closest(SCROLL_REGION_SELECTOR);
+    const bottomAnchorRect = scrollRegion?.getBoundingClientRect() ?? regionRect;
+    const top = Math.max(0, regionRect.top - frameRect.top);
+    const bottom = Math.max(0, bottomAnchorRect.bottom - frameRect.top);
+    const height = Math.max(0, bottom - top);
+
     railElement.style.display = "";
     railElement.style.position = "absolute";
     railElement.style.left = "0px";
-    railElement.style.top = `${Math.max(0, regionRect.top - frameRect.top)}px`;
-    railElement.style.height = `${Math.max(0, regionRect.height)}px`;
+    railElement.style.top = `${top}px`;
+    railElement.style.height = `${height}px`;
     railElement.style.width = `${railWidth}px`;
 
     // The region is a flex column; padding-left pushes the workspace list right
@@ -114,6 +136,9 @@ export function installRail(railElement: HTMLElement, railWidth: number): FrameP
   if (resizer) {
     resizer.observe(frame);
     resizer.observe(region);
+    // The bounded scroll region defines the rail's bottom in newer versions.
+    const scrollRegion = region.closest(SCROLL_REGION_SELECTOR);
+    if (scrollRegion !== null) resizer.observe(scrollRegion);
   }
 
   apply();

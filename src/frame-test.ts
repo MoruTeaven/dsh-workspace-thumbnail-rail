@@ -11,6 +11,7 @@ import { installRail } from "./frame";
 
 const OVERLAY_SELECTOR = "[data-shell-overlay]";
 const REGION_SELECTOR = '[class*="regionArea"]';
+const SCROLL_REGION_SELECTOR = '[class*="scrollRegion"]';
 
 class FakeStyle {
   private readonly props = new Map<string, string>();
@@ -41,6 +42,7 @@ interface Rect {
   left: number;
   width: number;
   height: number;
+  bottom: number;
 }
 
 class FakeElement {
@@ -50,7 +52,7 @@ class FakeElement {
   readonly attributes = new Set<string>();
   className = "";
   dataset: Record<string, string> = {};
-  rect: Rect = { top: 0, left: 0, width: 0, height: 0 };
+  rect: Rect = { top: 0, left: 0, width: 0, height: 0, bottom: 0 };
   ownerDocument = { defaultView: globalThis as unknown };
 
   appendChild(child: FakeElement): FakeElement {
@@ -70,6 +72,7 @@ class FakeElement {
   matches(selector: string): boolean {
     if (selector === OVERLAY_SELECTOR) return this.attributes.has("data-shell-overlay");
     if (selector === REGION_SELECTOR) return this.className.includes("regionArea");
+    if (selector === SCROLL_REGION_SELECTOR) return this.className.includes("scrollRegion");
     return false;
   }
 
@@ -109,19 +112,32 @@ const observers: Array<() => void> = [];
 };
 (globalThis as unknown as { HTMLElement: unknown }).HTMLElement = FakeElement;
 
-function makeDom() {
+function makeDom(withScrollRegion = false) {
   const frame = new FakeElement();
-  frame.rect = { top: 0, left: 0, width: 1640, height: 900 };
+  frame.rect = { top: 0, left: 0, width: 1640, height: 900, bottom: 900 };
   const region = new FakeElement();
   region.className = "SJMXQW_regionArea";
-  region.rect = { top: 112, left: 0, width: 280, height: 620 };
+  region.rect = { top: 112, left: 0, width: 280, height: 300, bottom: 412 };
   const overlay = new FakeElement();
   overlay.setAttribute("data-shell-overlay");
-  frame.appendChild(region);
   frame.appendChild(overlay);
+
+  let scrollRegion: FakeElement | undefined;
+  if (withScrollRegion) {
+    // Newer DSH: regionArea sits inside a bounded scroll region that owns the
+    // sidebar's usable height. Its bottom is well below the short list content.
+    scrollRegion = new FakeElement();
+    scrollRegion.className = "x-Wl6W_scrollRegion";
+    scrollRegion.rect = { top: 108, left: 0, width: 280, height: 620, bottom: 728 };
+    scrollRegion.appendChild(region);
+    frame.appendChild(scrollRegion);
+  } else {
+    frame.appendChild(region);
+  }
+
   const rail = new FakeElement();
   overlay.appendChild(rail);
-  return { frame, region, overlay, rail };
+  return { frame, region, overlay, rail, scrollRegion };
 }
 
 let passed = 0;
@@ -139,13 +155,22 @@ check("returns a patch for a real overlay/region pair", () => {
   assert.notEqual(patch, null);
 });
 
-check("rail top/height come from the workspace region", () => {
+check("rail top/height fall back to the workspace region (older sidebar)", () => {
   const { rail } = makeDom();
   installRail(rail as unknown as HTMLElement, 72);
   assert.equal(rail.style.top, "112px");
-  assert.equal(rail.style.height, "620px");
+  assert.equal(rail.style.height, "300px");
   assert.equal(rail.style.left, "0px");
   assert.equal(rail.style.width, "72px");
+});
+
+check("rail bottom stretches to the scroll region's usable height (newer sidebar)", () => {
+  const { rail } = makeDom(true);
+  installRail(rail as unknown as HTMLElement, 72);
+  // Top hugs the workspace list, but the height is the full sidebar band
+  // (scrollRegion bottom 728 - list top 112), not the short list content.
+  assert.equal(rail.style.top, "112px");
+  assert.equal(rail.style.height, "616px");
 });
 
 check("only the region is padded; the frame grid is untouched", () => {

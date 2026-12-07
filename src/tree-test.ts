@@ -211,4 +211,17 @@ check("hiddenFlatSessionIds returns all foreign rows for an empty selection", ()
   assert.deepEqual([...hiddenFlatSessionIds(owners, "w2", ["s1"])], ["s1"]);
 });
 
+check("hiddenFlatSessionIds keeps filtering when the selection comes from the last known Workspace", () => {
+  const owners = sessionOwners([{ workspaceId: "w1", sessionIds: ["s1", "s2"] }, { workspaceId: "w2", sessionIds: ["s3"] }]);
+  // The open Session is not yet filed under any Workspace, so the rail falls
+  // back to the last Workspace it positively resolved. That fallback must still
+  // narrow the flat list, otherwise every conversation reappears.
+  assert.deepEqual([...hiddenFlatSessionIds(owners, "w1", ["s1", "s2", "s3"], undefined)], ["s3"]);
+});
+
+check("an undefined selection never hides rows, not even the current Session", () => {
+  const owners = sessionOwners([{ workspaceId: "w1", sessionIds: ["s1"] }]);
+  assert.deepEqual([...hiddenFlatSessionIds(owners, undefined, ["s1"], "s1")], []);
+});
+
 console.log(`\n${passed} checks passed`);
