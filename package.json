@@ -1,6 +1,6 @@
 {
   "name": "@moruteaven/dsh-workspace-thumbnail-rail",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Workspace thumbnail rail for the DeepSeek Harness (DSH) — give every workspace an icon image and switch between workspaces from a vertical rail beside the workspace list.",
   "type": "module",
   "main": "lib/index.js",

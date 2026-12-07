@@ -71,7 +71,7 @@ npmjs.org and the Aliyun private registry are two distinct identities that never
 
 - Thumbnails are stored in the browser's local storage and never uploaded.
 - "移除此工作区" only unregisters the workspace from DSH — the directory, its files and all session logs are untouched.
-- This is the first stable release (`1.0.0`).
+- Releases follow semantic versioning; see the changelog for what changed in each version.
 
 ## License
 
