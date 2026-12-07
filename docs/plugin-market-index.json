@@ -37,6 +37,14 @@
       "labels": ["official"],
       "versions": [
         {
+          "version": "1.0.1",
+          "publishTimestamp": 1796651674,
+          "source": {
+            "type": "npm",
+            "registry": "https://registry.npmjs.org"
+          }
+        },
+        {
           "version": "1.0.0",
           "publishTimestamp": 1772857591,
           "source": {
